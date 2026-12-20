@@ -26,11 +26,11 @@ Claude adds new concepts here after every task, using the same format.
 
 ## API and routes (Stage 1)
 
-**Simple explanation:** The API is the order slip between the dining area and the kitchen. A route is one type of order, at one address, like `GET /api/health`.
-**In our project:** `server/src/index.ts` defines `/api/health`; `client/src/App.tsx` calls it with `fetch`.
+**Simple explanation:** The API is the order slip between the dining area and the kitchen. A route is one type of order, at one address, like `GET /api/v1/health`.
+**In our project:** `server/src/modules/health/health.routes.ts` defines `/api/v1/health`; `client/src/App.tsx` calls it with `fetch`.
 **Why:** the frontend and backend stay separate and only talk through clear addresses.
 **Interview question:** What happens when the page loads?
-**Answer:** React runs `useEffect`, which sends `GET /api/health`. Vite's proxy forwards it to the Express server on port 5000. Express checks the database connection and replies with JSON. React saves it in state and re-renders to show the status.
+**Answer:** React runs `useEffect`, which sends `GET /api/v1/health`. Vite's proxy forwards it to the Express server on port 5000. Express checks the database connection and replies with JSON. React saves it in state and re-renders to show the status.
 
 ## Environment variables and .env (Stage 1)
 
@@ -51,7 +51,7 @@ Claude adds new concepts here after every task, using the same format.
 ## Middleware (Stage 1)
 
 **Simple explanation:** Middleware is a security guard at the door. Every request passes through it before reaching a route.
-**In our project:** `app.use(cors(...))` and `app.use(express.json())` in `server/src/index.ts`.
+**In our project:** `app.use(cors(...))` and `app.use(express.json())` in `server/src/app.ts`.
 **Why:** shared checks (who may call us, reading JSON) are written once, not in every route.
 **Interview question:** What is middleware in Express?
 **Answer:** A function that receives the request and response, can change them or stop the request, and then calls `next()` to pass control on. Express runs middleware in the order you register it.
@@ -99,7 +99,71 @@ Claude adds new concepts here after every task, using the same format.
 ## Development vs production build (task 0.1)
 
 **Simple explanation:** In development we cook to taste while we work (fast, restarts on every change). For production we pack a ready meal (one optimized file).
-**In our project:** dev: `tsx watch` runs the server's TypeScript directly; Vite serves the client with hot reload. Build: `tsdown` bundles the server into `server/dist/index.js`; `vite build` makes optimized files in `client/dist`.
+**In our project:** dev: `tsx watch` runs the server's TypeScript directly; Vite serves the client with hot reload. Build: `tsdown` bundles the server into `server/dist/server.js`; `vite build` makes optimized files in `client/dist`.
 **Why:** dev needs speed; production needs small, fast, plain JavaScript.
 **Interview question:** What does `vite build` do?
 **Answer:** It bundles all client code into a few optimized files: it converts TypeScript and JSX to JavaScript, removes unused code (tree shaking), minifies it, and adds content hashes to file names for caching. The result in `dist/` can be served as static files.
+
+## Middleware order (task 0.2)
+
+**Simple explanation:** An airport. You check in, then pass security, then passport control, then reach the gate. If you skip a step or swap two, things break. Express middleware is the same line of desks, in the order you `app.use()` them.
+**In our project:** `server/src/app.ts`: request logger → helmet → cors → rate limiter → JSON body → cookies → `/api/v1` routes → `notFound` → `errorHandler`.
+**Why:** the logger is first so even failed requests get an id and a log line. The rate limiter is before the body parser so blocked requests cost nothing. `notFound` and `errorHandler` are last because they catch whatever is left.
+**Interview question:** Why must the Express error handler be registered last, and how does Express know it is an error handler?
+**Answer:** Express runs middleware in registration order, and an error skips normal middleware until it finds an error handler after the point where it was thrown. If the error handler came first, errors from later routes would never reach it. Express recognizes an error handler because the function has four parameters: `(err, req, res, next)`.
+
+## Validating environment variables (task 0.2)
+
+**Simple explanation:** A pilot's checklist before take-off. If the fuel gauge is empty, you don't take off and hope; you stop on the ground and say why.
+**In our project:** `server/src/config/env.ts` checks every variable with a zod schema. If anything is wrong, it prints the full list and calls `process.exit(1)`. It is the only file that reads `process.env`; the rest imports the typed `env` object.
+**Why:** "fail fast": a missing `MONGO_URI` shows a clear message in one second, instead of a confusing crash later. Showing all problems at once saves fix-restart-fix loops.
+**Interview question:** Why validate env vars at startup instead of reading `process.env` where you need them?
+**Answer:** `process.env` values are untyped strings that may be missing. Validating once at startup catches mistakes before the app takes traffic, converts values to the right types (like `PORT` to a number), sets defaults, and gives the rest of the code a typed, trusted config object. It also keeps all config in one place.
+
+## Structured logging and request ids (task 0.2)
+
+**Simple explanation:** A parcel tracking number. Each request gets a unique id; every log line about it carries that id, and the user sees it too. When someone reports "error 7f3a…", we search for that id and find exactly what happened.
+**In our project:** `server/src/config/logger.ts` (pino, JSON in production, pretty in development) and `server/src/middleware/requestLogger.ts` (pino-http: id, `X-Request-Id` header, one line per request: method, URL, status, time). Error bodies include `requestId`.
+**Why:** JSON logs can be searched and filtered by log tools. Levels (`info`, `warn` for 4xx, `error` for 5xx) let us alert only on real problems. Secrets (`authorization`, `cookie`, `set-cookie`) are redacted.
+**Interview question:** What is structured logging, and what is a correlation (request) id for?
+**Answer:** Structured logging writes each log entry as data (usually JSON with fields like level, time, method, status) instead of free text, so tools can query it. A request id is a unique value attached to every log line of one request and returned to the client in a header; it links a user's error report to the exact server logs, even across services.
+
+## Centralized error handling (task 0.2)
+
+**Simple explanation:** One complaints desk. Any department that has a problem sends it to the same desk, and every customer gets an answer in the same polite format.
+**In our project:** `server/src/lib/AppError.ts` for errors we expect (`throw new AppError(404, 'NOT_FOUND', 'Contact not found')`). `server/src/middleware/errorHandler.ts` turns everything into `{ error: { code, message, details?, requestId } }`: bad JSON → 400, too big → 413, unknown bugs → 500 with a generic message in production. Error codes live in `packages/shared/src/api.ts`.
+**Why:** routes stay short (just `throw`), every error has the same shape for the client, and internal details (stack traces, database messages) never leak to users.
+**Interview question:** What is the difference between an operational error and a programmer error, and how does your API treat each?
+**Answer:** An operational error is expected, like invalid input or a missing record; we throw an `AppError` with a clear status and message for the user. A programmer error is a bug, like reading a property of `undefined`; the user only gets "500 Something went wrong" with a request id, and we log the full error and stack for ourselves.
+
+## Validation middleware (task 0.2)
+
+**Simple explanation:** A bouncer with a guest list. Before anyone enters the party (our controller), the bouncer checks the ID. Wrong ID → turned away with the reason. Right ID → let in, and the controller can trust them.
+**In our project:** `server/src/middleware/validate.ts`: `validate({ params, body, query })` with zod schemas from `packages/shared`. Bad input → 400 with every wrong field (`body.email`, `query.page`). Good input → cleaned values replace the raw ones (unknown fields are dropped, `"2"` becomes `2`).
+**Why:** one reusable check for every route. Dropping unknown fields protects against mass assignment (someone sending `"role": "owner"`). In Express 5 `req.query` is a read-only getter, so we define an own `query` property on the request instead of assigning it.
+**Interview question:** Why validate on the server if the React form already validates?
+**Answer:** Client validation is only for user experience; anyone can skip it by calling the API directly with curl or Postman. The server is the real guard: it must check every input itself, or bad or malicious data reaches the database.
+
+## API versioning (task 0.2)
+
+**Simple explanation:** Like editions of a textbook. Students using the 1st edition keep their page numbers even after the 2nd edition comes out.
+**In our project:** every route is under `/api/v1` (`server/src/app.ts`), e.g. `GET /api/v1/health`.
+**Why:** when we need a breaking change later (a field renamed or removed), we can add `/api/v2` while old clients (mobile apps, API-key integrations) keep working on v1.
+**Interview question:** What counts as a breaking API change?
+**Answer:** Any change that can make an existing client fail: removing or renaming a field or endpoint, changing a field's type, making an optional input required, or changing status codes or error formats. Adding a new optional field or a new endpoint is usually not breaking.
+
+## Security middleware: helmet, CORS with credentials, rate limiting (task 0.2)
+
+**Simple explanation:** Locks on the doors. helmet tells browsers to use extra safety rules. CORS says which website may call us. The rate limiter is a turnstile: each visitor gets only so many entries per 15 minutes.
+**In our project:** `server/src/app.ts` (`helmet()`, `cors({ origin: CLIENT_URL, credentials: true })`), `server/src/middleware/rateLimit.ts` (300 requests per IP per 15 minutes → 429 `RATE_LIMITED` with `RateLimit` and `Retry-After` headers). `TRUST_PROXY` tells Express how many load balancers are in front, so it sees the real client IP.
+**Why:** defense in depth: each layer blocks a different attack (clickjacking, other websites calling our API with the user's cookies, brute force and abuse).
+**Interview question:** Why does a rate limiter behind a load balancer need the `trust proxy` setting?
+**Answer:** Behind a load balancer, every request reaches Express from the load balancer's IP, so all users would share one limit. With `trust proxy` set to the number of proxies, Express reads the real client IP from the `X-Forwarded-For` header. Setting it too high is unsafe, because a client could fake that header to dodge the limit.
+
+## Graceful shutdown (task 0.2)
+
+**Simple explanation:** A shop closing for the night. You lock the front door (no new customers), let the people inside finish paying, then switch off the lights. You don't just cut the power with customers at the till.
+**In our project:** `server/src/server.ts`: on `SIGINT` (Ctrl+C) or `SIGTERM` (sent by hosting platforms on deploy), `server.close()` stops new connections, running requests finish, MongoDB disconnects, then the process exits. If it takes longer than 10 seconds, it is forced to exit. Unhandled promise rejections and uncaught exceptions are logged as fatal and the process exits.
+**Why:** every deploy restarts the server; without this, users would get cut-off requests and half-finished writes.
+**Interview question:** Why exit the process on an uncaught exception instead of just logging it?
+**Answer:** After an uncaught exception the app may be in an unknown, broken state (half-updated data, leaked connections). Continuing can cause worse bugs. The safe choice is to log it, exit, and let the process manager or hosting platform start a fresh, clean process.

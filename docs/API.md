@@ -20,18 +20,25 @@ Base URL: `/api/v1`. JSON in, JSON out. Update this file whenever an endpoint ch
   "error": {
     "code": "VALIDATION_ERROR",
     "message": "Invalid input",
-    "details": [{ "path": "email", "message": "Invalid email" }]
+    "details": [{ "path": "body.email", "message": "Invalid email address" }],
+    "requestId": "0b6f0c9e-3f6c-4a51-9a59-6a1f2f3c8d21"
   }
 }
 ```
 
+- `details` is only present for validation errors. `path` starts with the part of the request: `body.`, `query.` or `params.`.
+- `requestId` is in every error body. Every response (success or error) also has an `X-Request-Id` header with the same value. If the caller sends a safe `X-Request-Id` (letters, digits, `_`, `-`, max 128), it is reused; otherwise the server creates one.
+- The envelope schemas and error codes live in `packages/shared/src/api.ts` (`errorResponseSchema`, `errorCodeSchema`, `dataResponseSchema`).
+- Every response has the rate-limit headers `RateLimit` and `RateLimit-Policy` (IETF draft 8); a 429 also has `Retry-After`. Limit: 300 requests per IP per 15 minutes.
+
 | Status | When                                             | `code` examples                             |
 | ------ | ------------------------------------------------ | ------------------------------------------- |
-| 400    | invalid input                                    | `VALIDATION_ERROR`                          |
+| 400    | invalid input or malformed JSON body             | `VALIDATION_ERROR`                          |
 | 401    | not logged in / token expired                    | `UNAUTHENTICATED`, `TOKEN_EXPIRED`          |
 | 403    | logged in but not allowed                        | `FORBIDDEN`                                 |
 | 404    | not found **or belongs to another organization** | `NOT_FOUND`                                 |
 | 409    | duplicate / invalid state change                 | `CONFLICT`, `INVALID_TRANSITION`            |
+| 413    | JSON body larger than 100kb                      | `PAYLOAD_TOO_LARGE`                         |
 | 429    | rate limited                                     | `RATE_LIMITED`                              |
 | 500    | unexpected                                       | `INTERNAL_ERROR` (no details in production) |
 
@@ -44,9 +51,9 @@ Base URL: `/api/v1`. JSON in, JSON out. Update this file whenever an endpoint ch
 
 ### Health
 
-| Method | Path         | Notes                         |
-| ------ | ------------ | ----------------------------- |
-| GET    | `/health` 🌐 | `{ server, database, redis }` |
+| Method | Path         | Notes                                                                                                                                                                                                                                |
+| ------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/health` 🌐 | `{ data: { server: "ok", database: "connected" \| "disconnected", uptime } }` (`uptime` in seconds). **200** when the database is connected, **503** otherwise (same body). `Cache-Control: no-store`. `redis` is added in task 4.1. |
 
 ### Auth
 

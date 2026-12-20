@@ -63,16 +63,30 @@ ai-crm/
 
 ```
 request
- → helmet, cors, json body (size limit), cookie-parser
- → pino-http (request id + log line)
- → rate limiter
- → authenticate        sets req.auth = { userId, orgId, role } or 401
- → requirePermission   403 if the role can't do this
- → validate(schema)    400 with field errors if input is wrong
- → controller → service → model (always filtered by orgId)
- → response { data, meta }
-errors anywhere → errorHandler → { error: { code, message, details } }
+ → requestLogger (pino-http)  request id (incoming X-Request-Id if safe, else randomUUID),
+                              X-Request-Id response header, req.log, one log line per request
+ → helmet                     safe HTTP headers
+ → cors                       only CLIENT_URL, credentials allowed, X-Request-Id exposed
+ → rate limiter               429 RATE_LIMITED (skipped when NODE_ENV=test)
+ → express.json (100kb)       400 on malformed JSON, 413 PAYLOAD_TOO_LARGE when too big
+ → cookie-parser
+ → /api/v1 router
+   → authenticate             sets req.auth = { userId, orgId, role } or 401   (task 1.2)
+   → requirePermission        403 if the role can't do this                     (task 1.2)
+   → validate({ params, body, query })   400 with field errors if input is wrong
+   → controller → service → model (always filtered by orgId)
+   → response { data, meta }
+ → notFound                   no route matched → 404 NOT_FOUND
+errors anywhere → errorHandler → { error: { code, message, details?, requestId } }
 ```
+
+- The request logger runs **first**, so every response (even a 404 or a CORS-rejected one) has a request id and a log line.
+- The rate limiter runs **before** the body parser, so blocked requests don't cost us parsing.
+- `validate()` writes the parsed values back to `req.params` and `req.body`. `req.query` is a read-only getter in Express 5, so `validate()` defines an own `query` property on the request instead of assigning it.
+- Unknown errors (bugs) are logged in full with `req.log.error` and return `500 INTERNAL_ERROR`. In production the message is generic; stack traces never go into responses.
+- Log levels: `info` for 2xx/3xx, `warn` for 4xx, `error` for 5xx. `authorization`, `cookie` and `set-cookie` headers are redacted.
+
+**Process lifecycle** (`server.ts`): validate env (exit with a list of problems) → connect MongoDB (exit with a hint if it fails) → listen. On `SIGINT`/`SIGTERM`: stop accepting requests, finish running ones, disconnect MongoDB, exit (forced after 10s). `unhandledRejection`/`uncaughtException` are logged as fatal and the process exits so the platform restarts it.
 
 ## 4. Authentication
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { healthResponseSchema, type HealthResponse } from '@ai-crm/shared'
+import { healthResponseSchema, type Health } from '@ai-crm/shared'
 
 interface StatusRowProps {
   label: string
@@ -25,16 +25,17 @@ function StatusRow({ label, ok, text }: StatusRowProps) {
 
 export default function App() {
   // "state" = data that can change. When it changes, React redraws the page.
-  const [health, setHealth] = useState<HealthResponse | null>(null)
+  const [health, setHealth] = useState<Health | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   // useEffect runs once when the page first loads.
   // Here we ask the backend: "are you alive?"
   useEffect(() => {
-    fetch('/api/health')
+    fetch('/api/v1/health')
+      // No res.ok check on purpose: a 503 (database down) still has the health body we want to show.
       .then((res) => res.json())
       // Check the response really has the shape we expect (shared zod schema)
-      .then((data: unknown) => setHealth(healthResponseSchema.parse(data)))
+      .then((body: unknown) => setHealth(healthResponseSchema.parse(body).data))
       .catch(() => setError('Cannot reach the server. Is it running?'))
   }, [])
 

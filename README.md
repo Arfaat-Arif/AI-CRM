@@ -50,7 +50,9 @@ cp server/.env.example server/.env            # then put your MongoDB connection
 npm run dev                                   # starts the server (:5000) and the client (:5173)
 ```
 
-Open http://localhost:5173. You should see **Server: ok** and **Database: connected**.
+Open http://localhost:5173. You should see **Server: ok** and **Database: connected**. The API itself answers at http://localhost:5000/api/v1/health.
+
+If a variable in `server/.env` is missing or wrong, the server stops at startup and lists every problem (see `server/.env.example` for all variables).
 
 ## Scripts
 

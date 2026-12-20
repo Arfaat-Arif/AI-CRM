@@ -30,7 +30,7 @@ Useful commands: `/next-task`, `/next-task 2.3` (a specific task), `/check`, `/e
 - **Learn:** monorepo, npm workspaces, TypeScript types and `strict`, linting vs formatting.
 - **Commit:** `chore: convert to TypeScript monorepo with npm workspaces`
 
-#### [ ] 0.2 Server foundation
+#### [x] 0.2 Server foundation
 
 - **Build:** Split `app.ts` (Express app) from `server.ts` (starts listening). `config/env.ts` validates env vars with zod and crashes with a clear message if one is missing. Logger (pino + pino-http with request id). `AppError` class + central error handler + JSON 404. `helmet`, `cors` (credentials), `cookie-parser`, basic rate limit. All routes under `/api/v1`. `validate()` middleware using zod schemas from `packages/shared`. `/api/v1/health` reports db status.
 - **Done when:** a missing `MONGO_URI` stops the server with a readable message; unknown routes and thrown errors return `{ error: { code, message } }`; logs show method, url, status, time.
