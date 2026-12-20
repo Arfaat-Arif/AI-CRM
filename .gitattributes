@@ -1,0 +1,7 @@
+# Keep LF line endings in the repo on every OS (Windows included),
+# so Prettier and ESLint don't report line-ending errors.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary

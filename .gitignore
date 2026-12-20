@@ -1,0 +1,21 @@
+# Packages (anyone can re-download them with "npm install")
+node_modules/
+
+# Secrets: never push these
+.env
+.env.local
+
+# Personal AI tool settings (the shared .claude/ rules and skills ARE committed)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Build output and test reports
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Logs and system files
+*.log
+.DS_Store
+Thumbs.db
