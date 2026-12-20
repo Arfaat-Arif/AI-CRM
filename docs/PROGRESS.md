@@ -14,5 +14,5 @@ Add one row per finished task. Newest at the bottom.
 
 ## Notes and known issues
 
-- The `Database: connected` state still needs checking on a real MongoDB Atlas cluster (it was tested with no database: `disconnected`).
+- MongoDB Atlas: free cluster (AWS Mumbai) connected and verified on 2026-12-20 (`Database: connected`).
 - TypeScript is pinned to 6.0 because `typescript-eslint` doesn't support TypeScript 7 yet. Upgrade when it does.
