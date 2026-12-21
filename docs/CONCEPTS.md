@@ -167,3 +167,51 @@ Claude adds new concepts here after every task, using the same format.
 **Why:** every deploy restarts the server; without this, users would get cut-off requests and half-finished writes.
 **Interview question:** Why exit the process on an uncaught exception instead of just logging it?
 **Answer:** After an uncaught exception the app may be in an unknown, broken state (half-updated data, leaked connections). Continuing can cause worse bugs. The safe choice is to log it, exit, and let the process manager or hosting platform start a fresh, clean process.
+
+## Unit vs integration tests (task 0.3)
+
+**Simple explanation:** Testing a car. A **unit test** checks one part on the bench (do the brakes squeeze?). An **integration test** checks parts working together (press the pedal: does the car stop?). An **end-to-end (E2E) test** is a real drive on a real road.
+**In our project:** `server/src/test/safety.test.ts` has unit tests for one function (`assertLocalMongoUri`). `server/src/app.test.ts` and `modules/health/health.test.ts` are integration tests: Supertest sends real HTTP requests through every middleware, the router and the error handler, and the health check talks to a real (in-memory) MongoDB. E2E tests with Playwright come in task 6.6.
+**Why:** most of our bugs would be in how the pieces fit (middleware order, error shapes, database calls), so integration tests give the most confidence. Supertest calls the `app` object directly, so no port is opened and tests run in milliseconds.
+**Interview question:** Why import `app` instead of starting the server in tests?
+**Answer:** `app.ts` builds the Express app and `server.ts` starts it. Supertest can send requests straight to the `app` object in memory, so there is no real port (no "port already in use", no waiting for startup), tests can run in parallel, and `server.ts` side effects like connecting to Atlas and listening for signals don't run.
+
+## Test database (task 0.3)
+
+**Simple explanation:** A flight simulator. Pilots practise crashes in the simulator, never in a real plane with passengers. Tests create and delete data, so they get their own throwaway database, never the real one.
+**In our project:** `server/src/test/globalSetup.ts` starts a MongoDB **replica set** with one member (mongodb-memory-server, version pinned to match Atlas). `server/src/test/setup.ts` gives every test file its own empty database, empties the collections after each test, and first calls `assertLocalMongoUri()` (`server/src/test/localMongo.ts`): if `MONGO_URI` is not `127.0.0.1` or `localhost`, it throws before any connection opens. `safety.test.ts` proves that a `.env` file with an Atlas address can't override the test address (dotenv never overwrites a variable that is already set).
+**Why:** a real MongoDB catches real problems (indexes, query syntax) that a fake can't. A replica set is needed for transactions (task 2.6), just like Atlas. Empty data per test means tests don't depend on each other or on their order. The guard is defense in depth: even if someone breaks the setup, tests can't wipe Atlas.
+**Interview question:** Why not run the tests against your development database?
+**Answer:** Tests delete data, so they would destroy your dev data, and leftover data from earlier runs would make results change from run to run (flaky tests). Two people or two CI jobs would also clash. A throwaway database per run is clean, repeatable and safe.
+
+## Mocking and stubbing (task 0.3)
+
+**Simple explanation:** A stunt double. For the dangerous scene, the film swaps the real actor for someone who looks the same and does exactly what the script says. A **mock** (or stub) replaces a real thing with a fake that behaves the way the test needs.
+**In our project:** `client/src/App.test.tsx` replaces `fetch` with `vi.stubGlobal('fetch', ...)`, so the page gets a fake server answer (connected, 503, or a network error). `modules/health/health.test.ts` uses `vi.spyOn(mongoose.connection, 'readyState', 'get')` to pretend the database dropped, without really closing it.
+**Why:** some situations are hard to create for real (a dead server, a dropped connection). A mock creates them in one line, and the test stays fast and doesn't need a running server. We mock the edges (network, database state), not our own logic.
+**Interview question:** What is the risk of mocking too much?
+**Answer:** The test then checks the fake, not the real system. It can pass while the real code is broken (for example, if the real API's response shape changes). Mock only what is slow, external or hard to set up, and keep integration tests that use the real pieces.
+
+## Code coverage (task 0.3)
+
+**Simple explanation:** A highlighter run over a recipe while you cook: every line you actually followed gets highlighted. Lines left white were never tried.
+**In our project:** `npm run test:coverage` (root `vitest.config.ts`, V8 coverage) prints a table per file and writes an HTML report to `coverage/index.html`. CI runs it on every Pull Request.
+**Why:** it shows which code no test runs (for example `server.ts` and `db.ts`, which start the real server). It is a guide for where tests are missing, not a goal by itself.
+**Interview question:** Does 100% coverage mean the code has no bugs?
+**Answer:** No. Coverage only says a line ran during a test, not that the test checked the right result. A test with no `expect` can still give 100%. Coverage is useful for finding untested code; good assertions and good test cases are what find bugs.
+
+## CI pipeline (task 0.3)
+
+**Simple explanation:** A quality check at the factory door. Every box (code change) goes past the same inspectors (lint, format, types, tests, build) before it may leave. If one inspector says no, the box goes back.
+**In our project:** `.github/workflows/ci.yml` runs on GitHub's Linux machines for every Pull Request and every push to `main`: `npm ci`, lint, Prettier check, typecheck, tests with coverage, build, on the Node.js version in `.nvmrc` (26). It caches npm packages and the MongoDB test binary, cancels an older run when you push again, stops after 15 minutes, and may only read the code (`permissions: contents: read`). `.github/dependabot.yml` opens weekly Pull Requests with dependency updates, which CI then checks.
+**Why:** "it works on my machine" is not proof. CI checks every change the same way, on a clean machine, on Linux (where we deploy). `npm ci` installs exactly what `package-lock.json` says.
+**Interview question:** What is the difference between `npm install` and `npm ci`?
+**Answer:** `npm install` may update `package-lock.json` to newer allowed versions. `npm ci` deletes `node_modules` and installs exactly the versions in the lock file, and fails if `package.json` and the lock file disagree. That makes CI installs repeatable, so the tested versions are the ones you meant.
+
+## Pull Requests and branch protection (task 0.3)
+
+**Simple explanation:** A newspaper. A writer doesn't print their own article: it goes to an editor first (Pull Request), and the paper has a rule that nothing is printed without the editor's OK (branch protection).
+**In our project:** each task is built on its own branch (`task/0.3-testing-ci`) and merged into `main` through a Pull Request. On GitHub, `main` is protected: a Pull Request is required and the CI check `check` must pass before merging.
+**Why:** `main` always builds and passes tests, so it is always safe to deploy. Every change is visible and reviewable in one place, with its CI result.
+**Interview question:** Why protect the `main` branch?
+**Answer:** Without protection anyone (including you, by accident) can push broken or unreviewed code straight to `main`, which then gets deployed. Branch protection forces every change through a Pull Request with passing checks, so mistakes are caught before they reach the shared branch.

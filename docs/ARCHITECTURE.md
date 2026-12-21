@@ -51,11 +51,16 @@ ai-crm/
 │       ├── jobs/           queues and job processors
 │       ├── realtime/       Socket.io setup and emit helpers
 │       ├── ai/             provider adapters, prompts, AI features
-│       └── lib/            AppError, pagination, tenant helpers, audit
+│       ├── lib/            AppError, pagination, tenant helpers, audit
+│       └── test/           test setup: in-memory MongoDB, local-only guard, helpers
 ├── packages/shared/        zod schemas, types and constants used by both sides
 ├── e2e/                    Playwright tests
+├── .github/                CI workflow (workflows/ci.yml) and Dependabot config
+├── vitest.config.ts        one test run for server + client, coverage settings
 └── docs/
 ```
+
+**Tests:** `npm test` runs Vitest with two projects. **server** (`server/vitest.config.ts`): Node environment, `NODE_ENV=test`, silent logs; one in-memory MongoDB replica set for the whole run, a fresh database per test file, collections emptied after each test, and a guard that refuses any `MONGO_URI` that isn't `127.0.0.1`/`localhost`. **client** (`test` block in `client/vite.config.ts`): jsdom + Testing Library. Test files sit next to the code they test (`*.test.ts(x)`).
 
 **Module pattern (server):** `routes` (URL + middleware) → `controller` (read request, call service, send response) → `service` (business rules, database) → `model` (Mongoose schema). Controllers stay thin. Services never touch `req` or `res`.
 
