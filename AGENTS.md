@@ -52,8 +52,8 @@ npm run build        # production build
 7. **Stay in scope.** Do only the current task. No unrelated refactors. Note other problems in `docs/PROGRESS.md` under "Notes".
 8. **New dependency?** Say why, prefer well-maintained popular packages, and add a row to `docs/DECISIONS.md`.
 9. **Keep docs true.** If a model, endpoint or page changes, update `docs/DATABASE.md`, `docs/API.md` or `docs/UI.md` in the same task.
-10. **Git:** don't commit or push unless Arfat asks. At the end, suggest a Conventional Commit message (`feat:`, `fix:`, `chore:`, `docs:`, `test:`).
-11. **Cross-platform:** Arfat develops on Windows. npm scripts must work in PowerShell (use `cross-env`, `rimraf`, no `rm -rf` or `export`).
+10. **Git:** one branch per task, named `task/<id>-<short-name>` (e.g. `task/0.3-testing-ci`). Commit only when Arfat asks. Push and open a Pull Request only when he asks (use `gh` if it is installed, otherwise give him the GitHub link). Never push to `main` directly. Commit messages use Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`).
+11. **Cross-platform:** Arfat develops on Windows with Node.js 26 LTS. npm scripts must work in PowerShell (use `cross-env`, `rimraf`, no `rm -rf` or `export`).
 
 ## Teaching mode (always on)
 

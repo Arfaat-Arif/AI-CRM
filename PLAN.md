@@ -2,7 +2,7 @@
 
 A multi-tenant SaaS CRM built with MERN + TypeScript. This file is the single list of work, done **one task at a time**, in order.
 
-- Each task = one Claude Code session = one commit.
+- Each task = one Claude Code session = one branch (`task/<id>-<short-name>`) = one Pull Request.
 - A task is done only when its **Done when** items are verified and `/check` passes.
 - After each task: tick the box here, add a row to `docs/PROGRESS.md`, add new concepts to `docs/CONCEPTS.md`.
 
@@ -14,8 +14,9 @@ A multi-tenant SaaS CRM built with MERN + TypeScript. This file is the single li
 4. Claude builds it, tests it, and shows you how to see it working.
 5. Try it yourself in the browser.
 6. Read the concepts Claude explains. Ask `/explain <topic>` for anything unclear.
-7. Commit and push to GitHub with the suggested message.
-8. Repeat.
+7. Commit on the task branch with the suggested message, push it, and open a **Pull Request** on GitHub.
+8. When the CI checks are green (from task 0.3), merge the Pull Request, then run `git switch main` and `git pull`.
+9. Repeat.
 
 Useful commands: `/next-task`, `/next-task 2.3` (a specific task), `/check`, `/explain <topic>`, `/status`.
 
@@ -39,9 +40,10 @@ Useful commands: `/next-task`, `/next-task 2.3` (a specific task), `/check`, `/e
 
 #### [ ] 0.3 Testing + CI
 
-- **Build:** Vitest + Supertest + mongodb-memory-server for the server (test against `app`, no real port). Vitest + Testing Library for the client. First tests: health route, 404 shape, a client render test. GitHub Actions workflow: install, lint, typecheck, test, build on every push and PR.
-- **Done when:** `npm test` passes locally; the workflow file exists and is valid; README shows a CI badge.
-- **Learn:** unit vs integration tests, test database, CI pipeline.
+- **Build:** Vitest + Supertest + mongodb-memory-server for the server (test against `app`, no real port). Vitest + Testing Library for the client. Server tests: health 200/503, 404 shape, malformed JSON 400, 413, `validate()` field details, `X-Request-Id`. One client render test. Coverage report. GitHub Actions workflow on every push and Pull Request: install (`npm ci`), lint, typecheck, test, build, on **Node.js 26** (add `.nvmrc` with `26`). Replace tsdown's deprecated `noExternal` with the option its warning recommends (`deps.alwaysBundle`).
+- **Arfat does:** on GitHub → Settings → Branches, protect `main`: require a Pull Request and the CI check to pass before merging.
+- **Done when:** `npm test` passes locally; the first Pull Request shows a green CI check; the build has no tsdown warning; README shows a CI badge.
+- **Learn:** unit vs integration tests, test database, CI pipeline, branch protection, Pull Requests.
 - **Commit:** `test: add Vitest, Supertest and GitHub Actions CI`
 
 #### [ ] 0.4 Frontend foundation
@@ -92,7 +94,7 @@ Useful commands: `/next-task`, `/next-task 2.3` (a specific task), `/check`, `/e
 
 #### [ ] 2.1 Contacts API
 
-- **Build:** `Contact` model with indexes. CRUD, list with pagination, sorting, filters (owner, tags, created date), text search, bulk actions (assign owner, add tag, delete). Members can only delete their own contacts.
+- **Build:** A typed route helper, so controllers get their request types from the zod schemas automatically (no hand-written `RequestHandler<...>` types). `Contact` model with indexes. CRUD, list with pagination, sorting, filters (owner, tags, created date), text search, bulk actions (assign owner, add tag, delete). Members can only delete their own contacts.
 - **Done when:** tests cover CRUD, pagination meta, filters, search, validation errors, tenant isolation, permission rules.
 - **Learn:** REST, CRUD, pagination, MongoDB indexes, text search, bulk operations.
 - **Commit:** `feat(contacts): contacts API with search, filters and bulk actions`
@@ -146,6 +148,13 @@ Useful commands: `/next-task`, `/next-task 2.3` (a specific task), `/check`, `/e
 - **Learn:** audit trails, diffs, why logs must be append-only.
 - **Commit:** `feat(audit): audit log for core records`
 
+#### [ ] 2.9 First deployment (live demo v1)
+
+- **Build:** Deploy what exists so far: API on Render (or Railway / Fly.io), client on Vercel, a separate production database on Atlas. Production env vars on each host. Vercel rewrites `/api/*` to the API, so the refresh cookie stays first-party (same site). Host health check on `/api/v1/health`. Auto-deploy from `main`.
+- **Done when:** the live URL works: sign up, log in, contacts, deals board. README shows the live demo link.
+- **Learn:** environments, build-time vs runtime config, first-party vs third-party cookies, cold starts on free hosting.
+- **Commit:** `chore: first production deployment`
+
 ## Phase 3: Power features
 
 #### [ ] 3.1 Dashboard
@@ -183,6 +192,13 @@ Useful commands: `/next-task`, `/next-task 2.3` (a specific task), `/check`, `/e
 - **Learn:** settings design, formatting money and dates with `Intl`.
 - **Commit:** `feat(settings): organization, profile and pipeline settings`
 
+#### [ ] 3.6 Custom fields
+
+- **Build:** Admins add their own fields to contacts, leads and deals (text, number, date, dropdown, checkbox, URL). Definitions are stored per organization; values live in a `customFields` object on each record. The server builds a zod validator from the definitions at runtime. Fields appear automatically in forms, detail pages, table columns (sortable) and filters.
+- **Done when:** an admin adds a "Budget" (number) field to deals → it shows in the deal form, the deals table and the filters; a wrong type is rejected with 400; deleting a field definition never deletes data silently.
+- **Learn:** dynamic schemas, building validators at runtime, wildcard indexes, trade-offs of flexible data.
+- **Commit:** `feat: custom fields per organization`
+
 ## Phase 4: Scale and real-time
 
 #### [ ] 4.1 Redis caching + rate limiting
@@ -212,6 +228,20 @@ Useful commands: `/next-task`, `/next-task 2.3` (a specific task), `/check`, `/e
 - **Done when:** assigning a lead to a teammate shows a notification on their screen instantly.
 - **Learn:** fan-out, read/unread state, TTL cleanup.
 - **Commit:** `feat: notification center`
+
+#### [ ] 4.5 Outgoing webhooks
+
+- **Build:** Settings → Webhooks: register URLs for events (`contact.created`, `lead.converted`, `deal.won`, ...). Services publish **domain events**; a queue job delivers them with an HMAC-SHA256 signature and timestamp header, retries with exponential backoff, and a delivery log (status code, time, error). "Send test event" and "Redeliver" buttons. Auto-disable an endpoint after repeated failures. Block private and internal IP addresses (SSRF protection).
+- **Done when:** a signed `deal.won` event arrives at a test URL (e.g. webhook.site) and the signature verifies; a failing endpoint is retried and every attempt shows in the delivery log.
+- **Learn:** webhooks, domain events, HMAC signatures, replay protection, SSRF, at-least-once delivery.
+- **Commit:** `feat: signed outgoing webhooks`
+
+#### [ ] 4.6 Workflow automations
+
+- **Build:** A rules engine on top of domain events. **Trigger** (record created, field changed, stage changed, task overdue) → **conditions** (equals, greater than, contains, is empty) → **actions** (create task, assign owner round-robin, add tag, send notification, send email, call webhook). Settings → Automations page with a visual rule builder, on/off switch and run history. Runs in the job queue. Loop protection (an automation can't trigger itself forever).
+- **Done when:** the rule "when a lead becomes _qualified_ and its value is over 100,000 → assign it round-robin to the sales team and create a follow-up task due tomorrow" works, and each run (with its result) appears in the run history.
+- **Learn:** event-driven architecture, rule engines, idempotency, preventing infinite loops.
+- **Commit:** `feat: workflow automations`
 
 ## Phase 5: AI features
 
@@ -273,49 +303,63 @@ Useful commands: `/next-task`, `/next-task 2.3` (a specific task), `/check`, `/e
 - **Learn:** OpenAPI, API contracts.
 - **Commit:** `docs: OpenAPI spec and Swagger UI`
 
-#### [ ] 6.3 Security hardening
+#### [ ] 6.3 Two-factor login + Google sign-in
+
+- **Build:** Two-factor authentication with an authenticator app (TOTP): setup with a QR code, confirm with a code, 10 one-time backup codes (stored hashed), code required at login when enabled. Owners can require 2FA for the whole organization. "Sign in with Google" (OAuth 2.0 / OpenID Connect with PKCE): links to an existing account only by verified email, otherwise creates a new organization.
+- **Done when:** with 2FA on, login asks for the 6-digit code; a backup code works exactly once; Google sign-in creates or links the account correctly.
+- **Learn:** TOTP, OAuth 2.0 vs OpenID Connect, PKCE, account-linking risks.
+- **Commit:** `feat(auth): two-factor login and Google sign-in`
+
+#### [ ] 6.4 Security hardening
 
 - **Build:** Go through the OWASP Top 10 checklist in `docs/ARCHITECTURE.md`: headers, CORS, cookie flags, NoSQL injection, mass assignment, rate limits, body size limits, dependency audit. Fix and document findings.
 - **Done when:** a security section in the README lists what is protected and how.
 - **Learn:** OWASP Top 10, defense in depth.
 - **Commit:** `security: hardening pass`
 
-#### [ ] 6.4 Performance
+#### [ ] 6.5 Performance + load testing
 
-- **Build:** Check slow queries with `explain()`, add missing indexes, lean queries, route-level code splitting, bundle analysis, Lighthouse run.
-- **Done when:** Lighthouse performance and accessibility scores are recorded in the README.
-- **Learn:** query plans, bundle size, Core Web Vitals.
-- **Commit:** `perf: query, bundle and loading optimizations`
+- **Build:** Check slow queries with `explain()`, add missing indexes, lean queries, route-level code splitting, bundle analysis, Lighthouse run. Load test with **k6** (login, list contacts, move a deal) against a production build; record requests per second and p95 latency before and after the optimizations.
+- **Done when:** Lighthouse scores and k6 results (requests per second, p95 latency) are in the README.
+- **Learn:** query plans, bundle size, Core Web Vitals, load testing, percentiles (p95).
+- **Commit:** `perf: optimizations and k6 load tests`
 
-#### [ ] 6.5 End-to-end tests
+#### [ ] 6.6 End-to-end tests
 
 - **Build:** Playwright tests: sign up, invite teammate, create contact, move a deal, convert a lead. Run in CI.
 - **Done when:** the E2E suite passes in GitHub Actions.
 - **Learn:** E2E vs integration tests, test stability.
 - **Commit:** `test: Playwright end-to-end tests`
 
-#### [ ] 6.6 Docker
+#### [ ] 6.7 Monitoring
+
+- **Build:** Sentry for server and client errors (tagged with request id and organization id, no personal data), source maps uploaded at build time, an uptime monitor on `/api/v1/health` with email alerts, slow-query logging for MongoDB.
+- **Done when:** a test error in production shows up in Sentry with its request id; the uptime monitor shows the API as up.
+- **Learn:** observability (logs, metrics, traces), error tracking, alerting.
+- **Commit:** `chore: error tracking and uptime monitoring`
+
+#### [ ] 6.8 Docker
 
 - **Build:** Dockerfiles for server, worker and client (multi-stage). `docker-compose.yml` with MongoDB and Redis for one-command local setup.
 - **Done when:** `docker compose up` runs the full app.
 - **Learn:** containers, images, multi-stage builds, compose.
 - **Commit:** `chore: Docker and docker-compose`
 
-#### [ ] 6.7 Seed data + demo account
+#### [ ] 6.9 Seed data + demo account
 
 - **Build:** `npm run seed` creates a realistic demo organization (contacts, leads, deals, activities, tasks). Read-only demo login for recruiters, reset nightly.
 - **Done when:** the demo account shows a full, realistic dashboard.
 - **Learn:** fake data generation, demo safety.
 - **Commit:** `feat: seed script and demo account`
 
-#### [ ] 6.8 Deployment
+#### [ ] 6.10 Production deployment
 
-- **Build:** MongoDB Atlas, Upstash Redis, API + worker on Render, client on Vercel. Production env vars, CORS and cookie settings for separate domains. Deploy step in CI.
-- **Done when:** the live URL works with the demo account.
-- **Learn:** environments, build vs runtime config, cross-site cookies.
-- **Commit:** `chore: production deployment`
+- **Build:** Upgrade the deployment from task 2.9: Redis (Upstash) and the worker process, production CORS and cookie settings, deploy only after CI passes, preview deployments for Pull Requests, rollback steps written in the README.
+- **Done when:** the live URL works with the demo account, including real-time updates and background jobs.
+- **Learn:** CI/CD, preview environments, zero-downtime deploys, rollbacks.
+- **Commit:** `chore: production deployment with worker and Redis`
 
-#### [ ] 6.9 Portfolio polish
+#### [ ] 6.11 Portfolio polish
 
 - **Build:** README with screenshots and a GIF, architecture diagram, feature list, tech stack, live demo link and demo login, "what I learned". Resume bullet points for this project.
 - **Done when:** a recruiter can understand the project in 30 seconds from the README.

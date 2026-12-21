@@ -113,6 +113,7 @@ sequenceDiagram
 - **Rotation:** every refresh issues a new refresh token and invalidates the old one.
 - **Reuse detection:** if an old refresh token is used again, it was probably stolen, so revoke all of that user's sessions.
 - **Logout:** revoke the session and clear the cookie.
+- **Two-factor login and Google sign-in (task 6.3):** TOTP secrets are stored encrypted, backup codes hashed. Google accounts link to an existing user only by verified email.
 - **API keys (task 6.1):** `Authorization: Bearer crm_live_...` for integrations; hashed in `apiKeys`, with scopes.
 
 ## 5. Multi-tenancy
@@ -177,7 +178,7 @@ Rules: jobs are **idempotent** (safe to run twice); retries use exponential back
 - AI-powered search returns **filters**, never raw database queries.
 - Per-organization daily limits; usage logged in `aiUsage`.
 
-## 11. Security checklist (OWASP-based, used in task 6.3)
+## 11. Security checklist (OWASP-based, used in task 6.4)
 
 - [ ] Broken access control: tenant filter + permissions on every route; isolation tests
 - [ ] Injection: zod validation; strip `$` operators from input (NoSQL injection); no raw user input in queries
@@ -208,3 +209,23 @@ Rules: jobs are **idempotent** (safe to run twice); retries use exponential back
 | Redis        | Upstash free or Docker         | Upstash    |
 
 Config comes only from environment variables, validated by `server/src/config/env.ts`.
+
+**Same-site API in production:** Vercel rewrites `/api/*` to the API host, so the browser sees one site and the refresh cookie stays first-party (browsers block more and more third-party cookies). Socket.io connects straight to the API host and authenticates with the access token, so it doesn't need the cookie.
+
+## 14. Domain events, webhooks and automations
+
+```
+service (e.g. deals.service markWon)
+  → saves to MongoDB
+  → publishes a domain event { type: 'deal.won', orgId, entityId, actorId, occurredAt }
+      → realtime: emit to org room            (task 4.3)
+      → webhooks: one delivery job per endpoint subscribed to the event (task 4.5)
+      → automations: matching rules run as jobs (task 4.6)
+      → audit log                                (task 2.8)
+```
+
+- Events are published **after** the database write succeeds.
+- Every consumer runs in the job queue, so a slow webhook or a broken rule never slows down the user's request.
+- Webhook payloads are signed: `X-CRM-Signature: sha256=<HMAC(secret, timestamp + "." + body)>` plus `X-CRM-Timestamp`. Receivers reject old timestamps (replay protection).
+- Webhook URLs are checked against private and internal IP ranges before every delivery (SSRF protection).
+- Automations carry a `depth` counter in the event; actions caused by an automation can't trigger automations beyond a small limit (loop protection).

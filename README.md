@@ -16,15 +16,15 @@ A multi-tenant SaaS CRM for small businesses. Each company signs up, invites its
 
 ## Roadmap
 
-| Phase                | Highlights                                                                | Status         |
-| -------------------- | ------------------------------------------------------------------------- | -------------- |
-| 0. Foundation        | TypeScript monorepo, error handling, logging, tests, CI, app shell        | 🟡 In progress |
-| 1. Auth & teams      | Sign-up, JWT + refresh rotation, roles, invitations, tenant isolation     | ⬜             |
-| 2. Core CRM          | Contacts, leads, deals Kanban, activity timeline, tasks, audit log        | ⬜             |
-| 3. Power features    | Analytics dashboard, Ctrl+K command palette, CSV import/export, files     | ⬜             |
-| 4. Scale & real-time | Redis caching, background jobs, live updates, notifications               | ⬜             |
-| 5. AI                | Summaries, lead scoring, email drafts, natural-language search, assistant | ⬜             |
-| 6. Production        | API keys, Swagger docs, security, E2E tests, Docker, deployment           | ⬜             |
+| Phase                | Highlights                                                                                                       | Status         |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------- |
+| 0. Foundation        | TypeScript monorepo, error handling, logging, tests, CI, app shell                                               | 🟡 In progress |
+| 1. Auth & teams      | Sign-up, JWT + refresh rotation, roles, invitations, tenant isolation                                            | ⬜             |
+| 2. Core CRM          | Contacts, leads, deals Kanban, activity timeline, tasks, audit log, first live deploy                            | ⬜             |
+| 3. Power features    | Analytics dashboard, Ctrl+K command palette, CSV import/export, files, custom fields                             | ⬜             |
+| 4. Scale & real-time | Redis caching, background jobs, live updates, notifications, signed webhooks, workflow automations               | ⬜             |
+| 5. AI                | Summaries, lead scoring, email drafts, natural-language search, assistant                                        | ⬜             |
+| 6. Production        | API keys, Swagger docs, 2FA + Google sign-in, security, k6 load tests, E2E tests, monitoring, Docker, deployment | ⬜             |
 
 Full task list: [PLAN.md](PLAN.md). Design docs: [docs/](docs/).
 
