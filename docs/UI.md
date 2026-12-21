@@ -30,6 +30,10 @@ Goal: the app should feel like a real SaaS product (think Linear, HubSpot, Attio
 | `/settings/pipelines`        | Stage editor (admin+)                                                       |
 | `/settings/api-keys`         | API keys (admin+)                                                           |
 | `/settings/audit-log`        | Audit log (admin+)                                                          |
+| `/settings/security`         | Two-factor login, backup codes, active sessions                             |
+| `/settings/custom-fields`    | Custom fields for contacts, leads and deals (admin+)                        |
+| `/settings/webhooks`         | Webhook endpoints and delivery log (admin+)                                 |
+| `/settings/automations`      | Automation rules, rule builder, run history (admin+)                        |
 
 ## Layout: `AppShell`
 
@@ -60,6 +64,9 @@ Goal: the app should feel like a real SaaS product (think Linear, HubSpot, Attio
 | `NotificationCenter`                      | bell dropdown, unread dot, mark all read                                                                                                                |
 | `AIAssistantPanel`                        | side panel chat, streaming text, markdown, record links                                                                                                 |
 | `AISummaryCard`                           | summary + next action + regenerate + "generated at"                                                                                                     |
+| `CustomFieldInput`                        | renders the right input for a custom field type (text, number, date, select, checkbox, URL)                                                             |
+| `RuleBuilder`                             | automation editor: trigger → conditions → actions, with plain-English preview ("When a lead becomes qualified...")                                      |
+| `CodeInput`                               | 6-digit one-time code input for two-factor login (paste-friendly)                                                                                       |
 | `MoneyText`, `DateText`                   | format with the organization's currency and time zone                                                                                                   |
 
 Base primitives come from **shadcn/ui** (`components/ui/`). Don't edit generated primitives heavily; wrap them instead.

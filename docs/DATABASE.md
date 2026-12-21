@@ -34,6 +34,8 @@ Indexes: `{ slug: 1 }` unique.
 
 Indexes: `{ email: 1 }` unique (one user belongs to one organization), `{ orgId: 1, role: 1 }`.
 
+Added in task 6.3: `twoFactor: { enabled, secretEncrypted, backupCodeHashes[], enabledAt }` and `googleId` (unique, sparse).
+
 ## sessions
 
 | Field         | Type     | Notes                              |
@@ -156,6 +158,32 @@ Indexes: `{ keyHash: 1 }` unique, `{ orgId: 1 }`.
 
 `orgId`, `userId`, `feature`, `provider`, `model`, `inputTokens`, `outputTokens`, `createdAt`.
 Indexes: `{ orgId: 1, createdAt: -1 }`.
+
+## customFieldDefinitions (task 3.6)
+
+`orgId`, `entity` (contact / lead / deal), `key` (slug, unique per organization + entity), `label`, `type` (text / number / date / select / checkbox / url), `options[]` (for select), `required`, `order`, `isActive`.
+Values are stored on the record itself: `customFields: { budget: 250000, region: 'north' }`.
+Indexes: `{ orgId: 1, entity: 1, key: 1 }` unique. On contacts, leads and deals: compound wildcard index `{ orgId: 1, 'customFields.$**': 1 }` (MongoDB 7+).
+
+## webhookEndpoints (task 4.5)
+
+`orgId`, `url`, `events[]`, `secretEncrypted` (needed to sign, so encrypted, not hashed), `isActive`, `consecutiveFailures`, `disabledAt`, `createdBy`.
+Indexes: `{ orgId: 1, events: 1, isActive: 1 }`.
+
+## webhookDeliveries (task 4.5)
+
+`orgId`, `endpointId`, `eventId`, `event`, `payload`, `status` (pending / succeeded / failed), `attempts`, `responseStatus`, `durationMs`, `lastError`, `nextAttemptAt`, `createdAt`.
+Indexes: `{ orgId: 1, endpointId: 1, createdAt: -1 }`, TTL on `createdAt` (30 days).
+
+## automations (task 4.6)
+
+`orgId`, `name`, `isActive`, `trigger { event, entity, field? }`, `conditions [{ field, operator, value }]`, `actions [{ type, params }]`, `runCount`, `lastRunAt`, `createdBy`.
+Indexes: `{ orgId: 1, isActive: 1, 'trigger.event': 1 }`.
+
+## automationRuns (task 4.6)
+
+`orgId`, `automationId`, `eventId`, `record { kind, id }`, `status` (succeeded / failed / skipped), `actionResults [{ type, ok, error? }]`, `createdAt`.
+Unique `{ automationId: 1, eventId: 1 }` (the same event never runs a rule twice). TTL on `createdAt` (90 days).
 
 ## Notes
 

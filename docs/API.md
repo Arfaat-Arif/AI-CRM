@@ -157,6 +157,25 @@ Base URL: `/api/v1`. JSON in, JSON out. Update this file whenever an endpoint ch
 | POST   | `/ai/search`               | `{ query, entity }` → `{ filters }`      |
 | POST   | `/ai/chat`                 | Server-Sent Events stream                |
 
+### Advanced features
+
+| Method         | Path                                                         | Notes                                                              |
+| -------------- | ------------------------------------------------------------ | ------------------------------------------------------------------ |
+| GET / POST     | `/custom-fields`                                             | `?entity=deal`; create: admin+ (task 3.6)                          |
+| PATCH / DELETE | `/custom-fields/:id`                                         | admin+; delete deactivates the definition, values stay             |
+| GET / POST     | `/webhooks`                                                  | admin+; secret returned **once** on create (task 4.5)              |
+| PATCH / DELETE | `/webhooks/:id`                                              | admin+                                                             |
+| POST           | `/webhooks/:id/test`                                         | sends a signed `ping` event                                        |
+| GET            | `/webhooks/:id/deliveries`                                   | delivery log, newest first                                         |
+| POST           | `/webhook-deliveries/:id/redeliver`                          | admin+                                                             |
+| GET / POST     | `/automations`                                               | admin+ (task 4.6)                                                  |
+| PATCH / DELETE | `/automations/:id`                                           | admin+; `isActive` toggles a rule                                  |
+| GET            | `/automations/:id/runs`                                      | run history                                                        |
+| POST           | `/auth/2fa/setup` · `/auth/2fa/enable` · `/auth/2fa/disable` | QR code / confirm with a code / turn off (needs a code) (task 6.3) |
+| POST           | `/auth/2fa/verify` 🌐                                        | second login step: `{ challengeToken, code }`                      |
+| POST           | `/auth/2fa/backup-codes`                                     | new set of backup codes (shown once)                               |
+| GET            | `/auth/google` 🌐 · `/auth/google/callback` 🌐               | Google sign-in (OAuth 2.0 + PKCE)                                  |
+
 ### Docs
 
 `GET /api/docs` 🌐: Swagger UI (task 6.2).
