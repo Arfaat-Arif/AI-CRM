@@ -1,5 +1,7 @@
 # AI CRM
 
+[![CI](https://github.com/Arfaat-Arif/AI-CRM/actions/workflows/ci.yml/badge.svg)](https://github.com/Arfaat-Arif/AI-CRM/actions/workflows/ci.yml)
+
 A multi-tenant SaaS CRM for small businesses. Each company signs up, invites its team, tracks leads through a sales pipeline, manages customers, and gets help from a built-in AI assistant. Built with the MERN stack.
 
 > Work in progress. Features are being added step by step (see the roadmap below).
@@ -36,6 +38,7 @@ ai-crm/
 ├── server/            # Express + TypeScript API (business logic + database)
 ├── packages/shared/   # zod schemas and types used by both client and server
 ├── docs/              # architecture, database, API, UI, decisions, learning notes
+├── .github/           # CI (GitHub Actions) and Dependabot settings
 ├── PLAN.md            # step-by-step build plan
 └── AGENTS.md          # instructions for AI coding agents
 ```
@@ -56,12 +59,20 @@ If a variable in `server/.env` is missing or wrong, the server stops at startup 
 
 ## Scripts
 
-| Command             | What it does                                    |
-| ------------------- | ----------------------------------------------- |
-| `npm run dev`       | Run client and server together with live reload |
-| `npm run build`     | Production build of server and client           |
-| `npm start`         | Run the built server                            |
-| `npm run typecheck` | TypeScript check in every workspace             |
-| `npm run lint`      | ESLint                                          |
-| `npm run format`    | Format all files with Prettier                  |
-| `npm test`          | Run tests (added in task 0.3)                   |
+| Command                 | What it does                                    |
+| ----------------------- | ----------------------------------------------- |
+| `npm run dev`           | Run client and server together with live reload |
+| `npm run build`         | Production build of server and client           |
+| `npm start`             | Run the built server                            |
+| `npm run typecheck`     | TypeScript check in every workspace             |
+| `npm run lint`          | ESLint                                          |
+| `npm run format`        | Format all files with Prettier                  |
+| `npm test`              | Run all server and client tests once            |
+| `npm run test:watch`    | Re-run tests when a file changes                |
+| `npm run test:coverage` | Tests + coverage report (`coverage/index.html`) |
+
+## Tests
+
+Server tests use an in-memory MongoDB, never your Atlas database (the test setup refuses any address that isn't `127.0.0.1` or `localhost`). The first `npm test` downloads that MongoDB once (about 770 MB on Windows, stored in `~/.cache/mongodb-binaries`); after that a full run takes about 10 seconds.
+
+Every Pull Request and every push to `main` runs lint, format check, typecheck, tests with coverage and the build on GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).

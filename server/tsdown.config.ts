@@ -10,5 +10,5 @@ export default defineConfig({
   fixedExtension: false,
   // Our shared package is TypeScript source, so bundle it into the output.
   // Normal npm packages (express, mongoose...) stay external and load from node_modules.
-  noExternal: ['@ai-crm/shared'],
+  deps: { alwaysBundle: ['@ai-crm/shared'] },
 })

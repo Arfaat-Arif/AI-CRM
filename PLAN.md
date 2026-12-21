@@ -38,7 +38,7 @@ Useful commands: `/next-task`, `/next-task 2.3` (a specific task), `/check`, `/e
 - **Learn:** middleware order, env validation, structured logging, centralized error handling, API versioning.
 - **Commit:** `feat(server): env validation, logging, error handling, security middleware`
 
-#### [ ] 0.3 Testing + CI
+#### [x] 0.3 Testing + CI
 
 - **Build:** Vitest + Supertest + mongodb-memory-server for the server (test against `app`, no real port). Vitest + Testing Library for the client. Server tests: health 200/503, 404 shape, malformed JSON 400, 413, `validate()` field details, `X-Request-Id`. One client render test. Coverage report. GitHub Actions workflow on every push and Pull Request: install (`npm ci`), lint, typecheck, test, build, on **Node.js 26** (add `.nvmrc` with `26`). Replace tsdown's deprecated `noExternal` with the option its warning recommends (`deps.alwaysBundle`).
 - **Arfat does:** on GitHub → Settings → Branches, protect `main`: require a Pull Request and the CI check to pass before merging.
